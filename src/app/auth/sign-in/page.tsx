@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: 'Sign in', robots: { index: false } }
 const ERRORS: Record<string, string> = {
   link: 'That link has expired or was already used. Request a new one.',
   oauth: 'We could not reach the sign-in provider. Try again.',
+  provider: 'That sign-in option is not available right now. Use your email instead.',
 };
 
 export default async function SignInPage(props: PageProps<'/auth/sign-in'>) {

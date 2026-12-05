@@ -31,6 +31,8 @@ How to deploy, monitor, back up and restore Yowkly. "Done" means this runbook ha
    - **Auth → URL configuration:** site URL `https://<domain>`, redirect `https://<domain>/auth/callback`
    - **Auth → Emails → Confirm sign up:** paste `supabase/templates/confirmation.html` (subject "Confirm your Yowkly email"). Its button opens `/auth/confirm` on the site, where one click confirms the account and lands on `/auth/confirmed`. Without this step the default Supabase email still works, but it goes through `/auth/callback` and fails if the link is opened in a different browser than the one used to sign up.
    - **Auth → Providers:** GitHub and Google OAuth apps with callback `https://<ref>.supabase.co/auth/v1/callback` (optional; email works without them)
+     - **GitHub:** GitHub → Settings → Developer settings → OAuth Apps → New OAuth App. Homepage URL: your site. Authorization callback URL: `https://<ref>.supabase.co/auth/v1/callback`. Generate a client secret, then paste the Client ID and secret into Supabase → Auth → Providers → GitHub and switch it on. The GitHub button appears on the sign-in and sign-up pages within 5 minutes; a provider that is off has no button.
+     - **Auth → URL Configuration:** Site URL = your site, and add `https://<your-domain>/auth/callback` to Redirect URLs, or sign-ins bounce to the Site URL.
    - **Auth → Attack protection:** enable CAPTCHA (Cloudflare Turnstile)
    - **Auth → SMTP:** Resend (see the limits above)
    - **Database → Extensions:** confirm `pg_cron` is on and the five jobs exist: `select jobname, schedule from cron.job;`
