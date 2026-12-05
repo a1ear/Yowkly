@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yowkly System Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for the owner and anyone they show it to
+   IDEA Yowkly's own "Night Studio" board: the product's dark canvas, lime accent and serif wordmark
+   PICTURE one system map: people, browser, Next.js server, then Supabase, Cloudflare and GitHub zones, arrows labelled with what travels
+   COLOUR night canvas #0F0E0C, ink #F2EFE8, lime #D4FF3A for the main request path, Supabase green, Cloudflare amber, GitHub blue as zone fields
+   TYPE Instrument Serif for titles, Geist for text, Geist Mono for small technical names
+   LAYOUT title and one-line summary across the top, the map full width beneath; then features, components, languages as full-width bands; phones stack and scroll the map sideways */
+:root{color-scheme:dark;--bg:#0F0E0C;--s1:#171613;--s2:#1E1C18;--line:#2E2B25;--ink:#F2EFE8;--ink2:#B8B3A8;--ink3:#948F84;--lime:#D4FF3A;--sb:#66D9A6;--cf:#FFC266;--gh:#8DBAFF}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px)}
+h2{font-size:clamp(30px,3.6vw,40px);margin-bottom:8px}
+h3{font-size:17px;margin:0 0 4px;font-weight:600}
+p{margin:0}
+.lede{color:var(--ink2);max-width:68ch;margin-top:12px;font-size:17px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.mark{display:flex;align-items:center;gap:12px;font-family:"Instrument Serif",serif;font-size:30px}
+.stats{display:flex;flex-wrap:wrap;gap:22px;color:var(--ink2);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.map{margin-top:28px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px;overflow-x:auto}
+.map svg{display:block;width:100%;min-width:980px;height:auto}
+figcaption{color:var(--ink3);font-size:14px;margin-top:12px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.nav a:hover{border-color:var(--lime);color:var(--lime)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:22px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card p{color:var(--ink2);font-size:15px}
+.card .tag{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink3);margin-top:8px;display:block}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:22px;counter-reset:st}
+.step{border-top:3px solid var(--lime);padding-top:12px}
+.step b{display:block;margin-bottom:4px}
+.step p{color:var(--ink2);font-size:15px}
+.scroll{overflow-x:auto;margin-top:22px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--ink3);font-weight:500;font-size:13.5px;border-bottom:1px solid var(--line);padding:10px 12px}
+td{border-bottom:1px solid var(--line);padding:12px;vertical-align:top;color:var(--ink2)}
+td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.bar{height:8px;border-radius:8px;background:var(--lime);margin-top:6px}
+code{font-family:"Geist Mono",monospace;font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
+.alt{background:var(--s1);border-block:1px solid var(--line)}
+footer{color:var(--ink3);font-size:14px}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.nav{display:none}.map svg{min-width:0}}
+@media(max-width:600px){.head{grid-template-columns:1fr}table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;color:var(--ink3);font-size:12px;font-weight:500}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="mark">
+          <svg width="34" height="34" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="7" width="15" height="15" rx="3" fill="none" stroke="#B8B3A8" stroke-width="1.8"/><rect x="9" y="2" width="15" height="15" rx="3" fill="#D4FF3A"/></svg>
+          Yowkly
+        </div>
+        <h1 style="margin-top:14px">How Yowkly works, end to end</h1>
+        <p class="lede">The browser talks to one Next.js server on Vercel. That server works as the signed-in person, so Postgres decides what they may see and change. Files live in Cloudflare R2 and are virus-scanned by GitHub Actions before anyone can download them.</p>
+      </div>
+      <div class="stats" aria-label="Codebase at a glance">
+        <span><b>13.8k</b>lines of TypeScript</span>
+        <span><b>6.4k</b>lines of SQL</span>
+        <span><b>62</b>automated tests</span>
+      </div>
+    </div>
+
+    <figure class="map" style="margin-inline:0">
+      <svg viewBox="0 0 1240 720" role="img" aria-label="System map: people use the site in their browser; the browser calls the Next.js server on Vercel; the server queries Supabase as the user and signs links for Cloudflare R2; the browser sends file bytes straight to R2 and gets live updates from Supabase Realtime; GitHub Actions scans uploads, backs up the database nightly and runs the tests." font-family="Geist, system-ui, sans-serif">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#F2EFE8"/></marker>
+          <marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#D4FF3A"/></marker>
+        </defs>
+        <rect width="1240" height="720" fill="#171613"/>
+
+        <!-- zones -->
+        <rect x="16" y="64" width="176" height="560" rx="14" fill="#1E1C18" stroke="#2E2B25"/>
+        <text x="34" y="92" fill="#948F84" font-size="13">People</text>
+        <rect x="222" y="64" width="198" height="560" rx="14" fill="#1E1C18" stroke="#2E2B25"/>
+        <text x="240" y="92" fill="#948F84" font-size="13">Their browser</text>
+        <rect x="490" y="64" width="250" height="560" rx="14" fill="#D4FF3A" fill-opacity=".06" stroke="#D4FF3A" stroke-opacity=".4"/>
+        <text x="508" y="92" fill="#D4FF3A" font-size="13" font-weight="600">Vercel</text>
+        <rect x="812" y="64" width="412" height="214" rx="14" fill="#66D9A6" fill-opacity=".07" stroke="#66D9A6" stroke-opacity=".45"/>
+        <text x="830" y="92" fill="#66D9A6" font-size="13" font-weight="600">Supabase</text>
+        <rect x="812" y="296" width="412" height="176" rx="14" fill="#FFC266" fill-opacity=".07" stroke="#FFC266" stroke-opacity=".45"/>
+        <text x="830" y="324" fill="#FFC266" font-size="13" font-weight="600">Cloudflare</text>
+        <rect x="812" y="490" width="412" height="134" rx="14" fill="#8DBAFF" fill-opacity=".07" stroke="#8DBAFF" stroke-opacity=".45"/>
+        <text x="1206" y="514" text-anchor="end" fill="#8DBAFF" font-size="13" font-weight="600">GitHub Actions</text>
+
+        <!-- people -->
+        <g font-size="14" fill="#F2EFE8">
+          <rect x="34" y="150" width="140" height="56" rx="10" fill="#27251F" stroke="#3A372F"/><text x="104" y="183" text-anchor="middle">Visitors</text>
+          <rect x="34" y="316" width="140" height="56" rx="10" fill="#27251F" stroke="#3A372F"/><text x="104" y="349" text-anchor="middle">Creators</text>
+          <rect x="34" y="482" width="140" height="56" rx="10" fill="#27251F" stroke="#3A372F"/><text x="104" y="508" text-anchor="middle">Admins,</text><text x="104" y="526" text-anchor="middle">mods, reviewers</text>
+        </g>
+        <g stroke="#B8B3A8" stroke-width="1.6" marker-end="url(#ah)">
+          <line x1="174" y1="178" x2="238" y2="178"/><line x1="174" y1="344" x2="238" y2="344"/><line x1="174" y1="510" x2="238" y2="510"/>
+        </g>
+
+        <!-- browser -->
+        <rect x="240" y="112" width="164" height="460" rx="12" fill="#27251F" stroke="#3A372F"/>
+        <text x="322" y="142" text-anchor="middle" fill="#F2EFE8" font-size="15" font-weight="600">React 19 app</text>
+        <g font-size="13" fill="#B8B3A8" text-anchor="middle">
+          <text x="322" y="182">Pages and forms</text>
+          <text x="322" y="236">Live chat and</text><text x="322" y="254">notifications</text>
+          <text x="322" y="308">Voice and video</text><text x="322" y="326">calls (WebRTC)</text>
+          <text x="322" y="380">Image cropper,</text><text x="322" y="398">paste and copy</text>
+          <text x="322" y="452">Uploads and</text><text x="322" y="470">downloads</text>
+        </g>
+        <g stroke="#3A372F"><line x1="256" y1="204" x2="388" y2="204"/><line x1="256" y1="276" x2="388" y2="276"/><line x1="256" y1="348" x2="388" y2="348"/><line x1="256" y1="420" x2="388" y2="420"/></g>
+
+        <!-- next.js server -->
+        <rect x="508" y="112" width="214" height="380" rx="12" fill="#27251F" stroke="#D4FF3A" stroke-opacity=".7"/>
+        <text x="615" y="142" text-anchor="middle" fill="#F2EFE8" font-size="15" font-weight="600">Next.js 16 server</text>
+        <g font-size="13" text-anchor="middle">
+          <text x="615" y="180" fill="#F2EFE8">Proxy</text><text x="615" y="198" fill="#948F84">keeps you signed in</text>
+          <text x="615" y="246" fill="#F2EFE8">Pages</text><text x="615" y="264" fill="#948F84">rendered on the server</text>
+          <text x="615" y="312" fill="#F2EFE8">Server actions</text><text x="615" y="330" fill="#948F84">every save, vote, message</text>
+          <text x="615" y="378" fill="#F2EFE8">API routes</text><text x="615" y="396" fill="#948F84">downloads, photos, calls</text>
+          <text x="615" y="444" fill="#F2EFE8">Zod checks every input</text><text x="615" y="462" fill="#948F84">before it goes further</text>
+        </g>
+        <g stroke="#3A372F"><line x1="524" y1="216" x2="706" y2="216"/><line x1="524" y1="282" x2="706" y2="282"/><line x1="524" y1="348" x2="706" y2="348"/><line x1="524" y1="414" x2="706" y2="414"/></g>
+        <rect x="508" y="524" width="214" height="62" rx="12" fill="#27251F" stroke="#3A372F"/>
+        <text x="615" y="551" text-anchor="middle" fill="#F2EFE8" font-size="14">Upstash Redis</text>
+        <text x="615" y="570" text-anchor="middle" fill="#948F84" font-size="13">rate limits</text>
+        <line x1="615" y1="492" x2="615" y2="520" stroke="#B8B3A8" stroke-width="1.6" marker-end="url(#ah)"/>
+
+        <!-- browser to server: the main path -->
+        <line x1="404" y1="190" x2="504" y2="190" stroke="#D4FF3A" stroke-width="3" marker-end="url(#al)"/>
+        <text x="454" y="180" text-anchor="middle" fill="#D4FF3A" font-size="13">HTTPS</text>
+
+        <!-- supabase -->
+        <g font-size="14" fill="#F2EFE8">
+          <rect x="830" y="110" width="186" height="66" rx="10" fill="#27251F" stroke="#66D9A6"/><text x="923" y="138" text-anchor="middle">Postgres 17</text><text x="923" y="158" text-anchor="middle" fill="#948F84" font-size="12.5">row-level security</text>
+          <rect x="1024" y="110" width="186" height="66" rx="10" fill="#27251F" stroke="#3A372F"/><text x="1117" y="138" text-anchor="middle">Realtime</text><text x="1117" y="158" text-anchor="middle" fill="#948F84" font-size="12.5">chat, calls, alerts</text>
+          <rect x="830" y="190" width="186" height="66" rx="10" fill="#27251F" stroke="#3A372F"/><text x="923" y="218" text-anchor="middle">Auth</text><text x="923" y="238" text-anchor="middle" fill="#948F84" font-size="12.5">email, Google, GitHub</text>
+          <rect x="1024" y="190" width="186" height="66" rx="10" fill="#27251F" stroke="#3A372F"/><text x="1117" y="218" text-anchor="middle">Storage</text><text x="1117" y="238" text-anchor="middle" fill="#948F84" font-size="12.5">profile and group photos</text>
+        </g>
+        <line x1="722" y1="150" x2="826" y2="150" stroke="#D4FF3A" stroke-width="3" marker-end="url(#al)"/>
+        <text x="774" y="128" text-anchor="middle" fill="#D4FF3A" font-size="13">queries</text>
+        <text x="774" y="144" text-anchor="middle" fill="#D4FF3A" font-size="13">as you</text>
+
+        <!-- realtime: browser socket above the zones -->
+        <path d="M384 112 V40 H1117 V106" fill="none" stroke="#66D9A6" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <text x="750" y="32" text-anchor="middle" fill="#66D9A6" font-size="13">live updates over a WebSocket: new messages, call rings, typing</text>
+
+        <!-- cloudflare -->
+        <g font-size="14" fill="#F2EFE8">
+          <rect x="830" y="340" width="380" height="64" rx="10" fill="#27251F" stroke="#3A372F"/>
+          <text x="846" y="364">R2 storage</text>
+          <g font-size="12.5" fill="#B8B3A8">
+            <text x="846" y="390">quarantine · template files · media (public) · backups</text>
+          </g>
+          <rect x="830" y="414" width="380" height="44" rx="10" fill="#27251F" stroke="#3A372F"/>
+          <text x="846" y="441">TURN relay</text><text x="1194" y="441" text-anchor="end" fill="#948F84" font-size="12.5">carries calls on strict networks</text>
+        </g>
+        <path d="M722 356 H826" fill="none" stroke="#B8B3A8" stroke-width="1.6" marker-end="url(#ah)"/>
+        <text x="762" y="348" text-anchor="middle" fill="#B8B3A8" font-size="13">signs links</text>
+
+        <!-- browser bytes go straight to R2, below everything -->
+        <path d="M322 572 V676 H800 V392 H826" fill="none" stroke="#FFC266" stroke-width="1.8" marker-end="url(#ah)"/>
+        <path d="M800 436 H826" fill="none" stroke="#FFC266" stroke-width="1.8" marker-end="url(#ah)"/>
+        <text x="560" y="668" text-anchor="middle" fill="#FFC266" font-size="13">file bytes and call audio go straight to Cloudflare, not through the server</text>
+
+        <!-- github -->
+        <g font-size="14" fill="#F2EFE8">
+          <rect x="830" y="534" width="122" height="74" rx="10" fill="#27251F" stroke="#3A372F"/><text x="891" y="562" text-anchor="middle">Scan worker</text><text x="891" y="582" text-anchor="middle" fill="#948F84" font-size="12.5">ClamAV, zip checks</text>
+          <rect x="960" y="534" width="122" height="74" rx="10" fill="#27251F" stroke="#3A372F"/><text x="1021" y="562" text-anchor="middle">Backups</text><text x="1021" y="582" text-anchor="middle" fill="#948F84" font-size="12.5">nightly pg_dump</text>
+          <rect x="1090" y="534" width="120" height="74" rx="10" fill="#27251F" stroke="#3A372F"/><text x="1150" y="562" text-anchor="middle">CI checks</text><text x="1150" y="582" text-anchor="middle" fill="#948F84" font-size="12.5">lint, types, tests</text>
+        </g>
+        <path d="M722 474 H768 V571 H826" fill="none" stroke="#B8B3A8" stroke-width="1.6" marker-end="url(#ah)"/>
+        <text x="676" y="512" text-anchor="middle" fill="#B8B3A8" font-size="13">checks limits</text>
+        <text x="0" y="0" transform="translate(760 524) rotate(-90)" text-anchor="middle" fill="#B8B3A8" font-size="13">starts a scan</text>
+        <line x1="891" y1="534" x2="891" y2="462" stroke="#8DBAFF" stroke-width="1.6" marker-end="url(#ah)"/>
+        <text x="898" y="520" fill="#8DBAFF" font-size="12.5">moves clean files</text>
+        <line x1="1021" y1="534" x2="1021" y2="462" stroke="#8DBAFF" stroke-width="1.6" marker-end="url(#ah)"/>
+        <text x="1028" y="520" fill="#8DBAFF" font-size="12.5">stores dumps</text>
+      </svg>
+      <figcaption>The lime path is a normal request: the browser asks Next.js, and Next.js asks Postgres as that person, so row-level security decides what comes back. Heavy traffic (files, call audio, live updates) skips the server.</figcaption>
+    </figure>
+
+    <nav class="nav" aria-label="Sections"><a href="#features">Features</a><a href="#upload">Life of an upload</a><a href="#components">Components</a><a href="#languages">Languages</a></nav>
+  </div>
+</header>
+
+<section class="band alt" id="features">
+  <div class="wrap">
+    <h2>Twelve features, built on one set of rules</h2>
+    <p class="lede">Every feature saves through a server action, and Postgres re-checks who is allowed to do it.</p>
+    <div class="grid" id="feat"></div>
+  </div>
+</section>
+
+<section class="band" id="upload">
+  <div class="wrap">
+    <h2>A template upload is never trusted until it is scanned</h2>
+    <p class="lede">This is the path with the most moving parts, so here it is step by step.</p>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="band alt" id="components">
+  <div class="wrap">
+    <h2>Each component does one job</h2>
+    <p class="lede">Services were picked to fit free and low-cost plans, with no server to look after.</p>
+    <div class="scroll">
+      <table class="stack"><thead><tr><th>Component</th><th>What it does</th><th>Built with</th></tr></thead><tbody id="comp"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="languages">
+  <div class="wrap">
+    <h2>TypeScript for the app, SQL for the rules</h2>
+    <p class="lede">Two languages carry almost everything. Line counts are from the repository, not counting the two video projects.</p>
+    <div class="scroll">
+      <table class="stack"><thead><tr><th>Language</th><th>Where it is used</th><th>Why this one</th><th style="text-align:right">Lines</th></tr></thead><tbody id="lang"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<footer class="band alt"><div class="wrap">Yowkly by NightPatch · For Devs by Devs · Line counts and versions taken from the codebase in December 2026.</div></footer>
+
+<script>
+{
+  const FEATURES = [
+    ['Templates and Inspo', 'Publish websites, app designs and UI kits with files, screenshots and a live demo. Inspo is showcase only, with no download.', 'upload.ts · R2 · scan worker'],
+    ['Explore and search', 'Search by part of a word, filter by category, stack and tags, and see trending and fresh work.', 'Postgres trigram search'],
+    ['Yowkbits and Ranking', 'Everyone gets 100 yowkbits and spends one per vote, so votes mean something. The top work wins Template of the Day, Week and Month.', 'cast_vote · pg_cron awards'],
+    ['Downloads', 'Only clean, published files download, through a link that works for 60 seconds, after accepting the licence.', 'begin_download · signed R2 links'],
+    ['Community and channels', 'Posts with photos, comments, likes and dislikes, plus topic channels with their own owners and moderators.', 'posts · channels RPCs'],
+    ['Profiles and friends', 'Profiles with links and skills, follows, friends (mutual follows) and an online, idle or invisible status.', 'presence heartbeat'],
+    ['Messages', 'Direct messages and requests, group chats up to 10, photos you can paste and copy, and template link cards.', 'Supabase Realtime'],
+    ['Calls', 'Voice and video calls with friends, group calls up to 6, and screen sharing.', 'WebRTC · Cloudflare TURN'],
+    ['Notifications', 'Votes, comments, follows and review results arrive live in a popup.', 'Realtime · notifications table'],
+    ['Creator dashboard', 'Views, downloads, votes and submissions for your own work over time.', 'creator_analytics'],
+    ['Admin panel', 'Review queue, users, scan results, an audit log, sub-admins and suspensions.', 'role checks in Postgres'],
+    ['Sign-in', 'Email and password, magic links, Google and GitHub, with onboarding for new accounts.', 'Supabase Auth · PKCE'],
+  ];
+  const STEPS = [
+    ['Ask for a slot', 'The upload action asks Postgres for a file path. Postgres checks you own the draft, the file type, size and your quota.'],
+    ['Send the bytes', 'The server signs a link for exactly that path, type and size. Your browser sends the file straight to the R2 quarantine bucket.'],
+    ['Start the scan', 'The server starts the GitHub scan workflow. An hourly run catches anything missed.'],
+    ['Check everything', 'The worker checks size and real file type, opens zips to look for traps, then runs ClamAV antivirus.'],
+    ['Release or reject', 'Clean files move to the files bucket and the template can be published. Anything else is rejected with a reason.'],
+  ];
+  const COMPONENTS = [
+    ['Next.js 16 server', 'Renders pages, runs every server action and API route, and signs storage links.', 'Next.js, React 19, TypeScript, Zod · Vercel'],
+    ['React interface', 'Everything you see and click, plus chat, calls, the cropper and live updates.', 'React 19, Tailwind CSS 4'],
+    ['Postgres database', 'All data, plus the rules: row-level security and 177 checked functions decide who may do what.', 'Supabase Postgres 17, SQL'],
+    ['Auth', 'Accounts, sessions, email confirmation and social sign-in.', 'Supabase Auth'],
+    ['Realtime', 'Pushes new messages, call rings, typing and notifications to open tabs.', 'Supabase Realtime'],
+    ['File storage', 'Quarantine, clean template files, public images and database backups.', 'Cloudflare R2'],
+    ['Profile photos', 'Avatars, covers and group photos in each person’s own folder.', 'Supabase Storage'],
+    ['Rate limiting', 'Stops spam and brute force on sign-in, votes, uploads and messages.', 'Upstash Redis'],
+    ['Call relay', 'Carries call audio and video when two networks cannot connect directly.', 'Cloudflare TURN'],
+    ['Scan worker', 'Checks every uploaded file before anyone can download it.', 'Node.js, ClamAV, Docker · GitHub Actions'],
+    ['Backups', 'A full database dump every night, stored in R2.', 'pg_dump · GitHub Actions'],
+    ['Tests and CI', '62 tests, including attacks on the database rules, run on every push.', 'node:test, PGlite · GitHub Actions'],
+  ];
+  const LANGS = [
+    ['TypeScript', 'The whole app: pages, components, server actions, API routes.', 'One language from browser to server, and types catch mistakes before people do. Next.js and React are built around it.', 13771],
+    ['SQL and PL/pgSQL', 'Tables, security rules and functions in supabase/migrations.', 'Rules sit next to the data, so they hold even if app code has a bug. Postgres checks every read and write.', 6367],
+    ['JavaScript', 'The scan worker and the tests (.mjs files).', 'Runs straight on Node with no build step, which keeps the worker image small.', 1759],
+    ['CSS', 'Design tokens and a few shared styles; the rest is Tailwind classes.', 'Tailwind keeps styles beside the markup and ships only the CSS in use.', 233],
+    ['YAML', 'GitHub Actions workflows for scans, backups and CI.', 'The format GitHub Actions reads.', 212],
+  ];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('feat').innerHTML = FEATURES.map(([t, d, k]) => `<div class="card"><h3>${esc(t)}</h3><p>${esc(d)}</p><span class="tag">${esc(k)}</span></div>`).join('');
+  document.getElementById('steps').innerHTML = STEPS.map(([t, d], i) => `<div class="step"><b>${i + 1}. ${esc(t)}</b><p>${esc(d)}</p></div>`).join('');
+  document.getElementById('comp').innerHTML = COMPONENTS.map(([a, b, c]) => `<tr><td data-l="Component">${esc(a)}</td><td data-l="What it does">${esc(b)}</td><td data-l="Built with">${esc(c)}</td></tr>`).join('');
+  const max = Math.max(...LANGS.map((l) => l[3]));
+  document.getElementById('lang').innerHTML = LANGS.map(([a, b, c, n]) => `<tr><td data-l="Language">${esc(a)}</td><td data-l="Where">${esc(b)}</td><td data-l="Why">${esc(c)}</td><td class="num" data-l="Lines">${n.toLocaleString('en-US')}<div class="bar" style="width:${Math.max(6, (n / max) * 100)}%"></div></td></tr>`).join('');
+}
+</script>
+</body>
+</html>
