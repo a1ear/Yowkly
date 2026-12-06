@@ -334,6 +334,18 @@ client_id = "env(SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET)"
 redirect_uri = ""
 
+# Google sign-in for LOCAL testing (the live site is set in the Supabase dashboard instead).
+# 1. In Google Cloud, add http://127.0.0.1:54321/auth/v1/callback to your OAuth client's redirect URIs
+# 2. Put SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID and SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET in supabase/.env
+# 3. Set enabled = true and run `npm run db:stop && npm run db:start`
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = ""
+# Needed for Google sign-in against the local stack.
+skip_nonce_check = true
+
 [auth.external.apple]
 enabled = false
 client_id = ""
