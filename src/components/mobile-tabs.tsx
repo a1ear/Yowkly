@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from './icons';
+import { useMe } from './header-account';
 
 const TABS: [string, string, IconName][] = [
   ['/', 'Home', 'home'],
@@ -14,10 +15,13 @@ const TABS: [string, string, IconName][] = [
 /** Bottom tab bar on phones (design: Home · Explore · Upload · For You · Profile). */
 export function MobileTabs() {
   const path = usePathname();
+  // Upload is for signed-in people only; signed out, the bar shows the other four tabs.
+  const me = useMe();
+  const tabs = me ? TABS : TABS.filter(([href]) => href !== '/upload');
   return (
     <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <ul className="m-0 grid list-none grid-cols-5 p-0">
-        {TABS.map(([href, label, icon]) => {
+      <ul className={`m-0 grid list-none p-0 ${tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        {tabs.map(([href, label, icon]) => {
           const active = href === '/' ? path === '/' : path.startsWith(href);
           if (href === '/upload') {
             return (

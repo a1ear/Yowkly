@@ -156,6 +156,8 @@
 /* Chat: a new message glides up from its own side and settles. */
 @keyframes msg-in-right { from { opacity: 0; transform: translate(12px, 10px) scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes msg-in-left { from { opacity: 0; transform: translate(-12px, 10px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes search-panel-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes search-item-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes sheen { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(220%) skewX(-20deg); } }
 
 @layer components {
@@ -173,7 +175,9 @@
   .msg-in-mine { transform-origin: bottom right; animation: msg-in-right 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
   .msg-in-theirs { transform-origin: bottom left; animation: msg-in-left 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
   .float-card { animation: float-card 6s ease-in-out infinite; }
-  .search-field { transition: width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s ease-out, padding 0.3s; }
+  .search-backdrop { animation: fade-in 0.18s ease-out both; }
+  .search-panel { transform-origin: top center; animation: search-panel-in 0.22s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+  .search-item { animation: search-item-in 0.22s ease-out both; }
 
   /* Leaderboard rows cascade in. */
   .rank-row { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

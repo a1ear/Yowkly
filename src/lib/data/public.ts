@@ -215,3 +215,19 @@ export async function getCreatorTemplates(ownerId: string, limit = 24) {
   const res = await cards().eq('owner_id', ownerId).order('published_at', { ascending: false }).limit(limit);
   return unwrap<TemplateCard[]>(res, 'creator templates');
 }
+
+export type QuickTemplate = Pick<TemplateCard, 'id' | 'slug' | 'title' | 'tagline' | 'cover_path' | 'category_kind' | 'category_name' | 'owner_username'>;
+
+/** A handful of published templates for the search panel, matched like Explore (every word, part of a word). */
+export async function quickSearchTemplates(q: string, limit = 5): Promise<QuickTemplate[]> {
+  const words = searchWords(q);
+  if (!words.length) return [];
+  let query = publicClient(['templates']).from('template_cards')
+    .select('id, slug, title, tagline, cover_path, category_kind, category_name, owner_username')
+    .eq('status', 'published');
+  for (const w of words) {
+    query = query.or(TAG_SLUG.test(w) ? `search_text.ilike.*${w}*,tag_slugs.cs.{${w}}` : `search_text.ilike.*${w}*`);
+  }
+  const res = await query.order('hot_score', { ascending: false }).limit(limit);
+  return unwrap<QuickTemplate[]>(res, 'quick search');
+}

@@ -84,10 +84,12 @@ export function HeaderAccount() {
 
   return (
     <div className="flex items-center gap-1 md:gap-2">
-      <Link href="/upload" className="btn btn-primary hidden md:inline-flex">
-        <Icon name="upload" size={16} strokeWidth={2} />
-        Upload
-      </Link>
+      {me && (
+        <Link href="/upload" className="btn btn-primary hidden md:inline-flex">
+          <Icon name="upload" size={16} strokeWidth={2} />
+          Upload
+        </Link>
+      )}
       {me === undefined && <span className="skeleton h-9 w-9 rounded-full" aria-hidden="true" />}
       {me === null && (
         <Link href="/auth/sign-in" className="btn btn-secondary h-10 px-4">
