@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/bits';
 import { TemplateModActions, ReportActions, PostRemoveAction } from '@/components/admin/mod-actions';
 import { SubAdminToggle } from '@/components/admin/sub-admins';
 import { UserAdminActions } from '@/components/admin/user-actions';
+import { AutoApproveCard, type UploadSettings } from '@/components/admin/auto-approve';
 import { Avatar } from '@/components/bits';
 import { formatBytes, formatCount, timeAgo } from '@/lib/format';
 import type { TemplateCard } from '@/lib/types';
@@ -63,6 +64,8 @@ export default async function AdminPage(props: PageProps<'/admin'>) {
   const candidates = (cand ?? []) as Candidate[];
   const { data: ov } = tab === 'overview' ? await db.rpc('admin_overview') : { data: null };
   const overview = ov as Overview | null;
+  const { data: us0 } = tab === 'overview' || tab === 'queue' ? await db.rpc('upload_settings') : { data: null };
+  const uploadSettings = us0 as UploadSettings | null;
   const { data: us } = tab === 'users' ? await db.rpc('admin_users', { p_q: q || null, p_limit: 100 }) : { data: [] };
   const users = (us ?? []) as AdminUser[];
   // Templates in any state (RLS lets moderators see them all). Search is a plain title match.
@@ -108,6 +111,9 @@ export default async function AdminPage(props: PageProps<'/admin'>) {
       </nav>
 
       <div className="mt-8">
+        {tab === 'queue' && uploadSettings?.auto_approve && (
+          <p className="m-0 mb-4 rounded-lg bg-[color-mix(in_oklab,var(--accent)_8%,var(--surface-1))] p-3 text-[13.5px] text-ink-2">Auto-approve is on, so new uploads that pass the malware scan skip this queue. Anything here was submitted before it was turned on.</p>
+        )}
         {tab === 'queue' && (pending.length === 0 ? <EmptyState title="Queue is clear" /> : (
           <ul className="m-0 flex list-none flex-col gap-4 p-0">
             {pending.map((t) => (
@@ -131,6 +137,7 @@ export default async function AdminPage(props: PageProps<'/admin'>) {
 
         {tab === 'overview' && overview && (
           <div className="flex flex-col gap-8">
+            {uploadSettings && <AutoApproveCard settings={uploadSettings} canChange={isAdmin} />}
             {([
               ['People', [['Members', overview.users, 'users'], ['Joined this week', overview.users_7d, 'users'], ['Online now', overview.online_now, null], ['Suspended', overview.suspended, 'users']]],
               ['Templates', [['Published', overview.published, 'templates'], ['Waiting for review', overview.pending, 'queue'], ['Drafts', overview.drafts, 'templates'], ['Removed', overview.removed, 'templates']]],

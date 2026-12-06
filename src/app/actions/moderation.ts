@@ -61,3 +61,12 @@ export async function adminSuspend(userId: string, on: boolean, reason?: string)
   const { error } = await a.db.rpc('admin_suspend', { p_user: userId, p_on: on === true, p_reason: reason?.trim().slice(0, 500) || null });
   return error ? fail(toUserError(error)) : { ok: true, data: null };
 }
+
+/** Admins only: send clean uploads live without review. Re-checked by admin_set_auto_approve and logged. */
+export async function adminSetAutoApprove(on: boolean): Promise<ActionResult> {
+  if (typeof on !== 'boolean') return fail('Invalid request.');
+  const a = await authed('write');
+  if ('error' in a) return a.error;
+  const { error } = await a.db.rpc('admin_set_auto_approve', { p_on: on });
+  return error ? fail(toUserError(error)) : { ok: true, data: null };
+}

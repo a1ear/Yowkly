@@ -22,6 +22,7 @@ function describe(n: NotificationItem, close: () => void): [IconName, React.Reac
     case 'upload_rejected': return ['alert', <>A moderator asked for changes to {what}: {String(n.data.reason ?? '')}</>, null];
     case 'template_removed': return ['x', <>{what} was removed: {String(n.data.reason ?? '')}</>, null];
     case 'scan_failed': return ['shield', <>{String(n.data.file ?? 'A file')} was rejected by the malware scan: {String(n.data.reason ?? '')}</>, null];
+    case 'file_flagged': return ['shield', <>{String(n.data.file ?? 'A file')} from {who} was flagged by the malware scan{n.data.reason ? `: ${String(n.data.reason)}` : ''}</>, '/admin?tab=scans'];
     case 'review_needed': return ['shield', <>{who} submitted <span className="font-semibold">{n.template?.title ?? 'a template'}</span> for review</>, '/admin'];
     default: return ['bell', <>Update on {what}</>, null];
   }

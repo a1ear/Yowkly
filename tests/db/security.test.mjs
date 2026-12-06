@@ -1056,6 +1056,68 @@ test('group calls: members only, ring, join up to 6, leave ends it, summaries la
   assert.equal(await onChannel(rest[0], c3), false);
 });
 
+test('auto-approve: admins only, skips review, but a flagged or unscanned file still blocks publishing; staff are alerted', async () => {
+  const chief = await createUser(db, { email: 'auto-admin@test.dev' });
+  await sql(`insert into public.user_roles (user_id, role) values ($1, 'admin')`, [chief]);
+  const build = async (owner, title, withFile) => {
+    const [row] = ok(await as(db, owner, `select * from public.create_template($1, $2::smallint)`, [title, s.websites]));
+    const t = row.template_id;
+    const [m] = ok(await as(db, owner, `select public.prepare_media_upload($1, 'image/webp', 100000) as path`, [t]));
+    ok(await as(db, owner, `select public.register_media($1, $2, 'cover', 'desktop', 'Kit preview', 1600, 1000)`, [t, m.path]));
+    ok(await as(db, owner, `update public.templates set demo_url = 'https://auto-kit.vercel.app', tagline = 'An auto kit',
+        description = 'A small kit used to check the auto-approve switch.' where id = $1`, [t]));
+    ok(await as(db, owner, `update public.template_versions set license_code = 'MIT' where id = $1`, [row.version_id]));
+    const [tag] = await sql(`select id from public.tags where slug = 'minimal'`);
+    ok(await as(db, owner, `select public.set_template_tags($1, array[$2]::int[])`, [t, tag.id]));
+    let file = null;
+    if (withFile) {
+      const [p] = ok(await as(db, owner, `select public.prepare_file_upload($1, 'kit.zip', 4000) as path`, [row.version_id]));
+      file = ok(await as(db, owner, `select public.register_file($1, $2, 'kit.zip', 4000) as id`, [row.version_id, p.path]))[0].id;
+    }
+    return { t, v: row.version_id, file };
+  };
+  const publish = (owner, v) => as(db, owner, `select public.publish_version($1, true) as s`, [v]);
+  const setting = async (uid) => ok(await as(db, uid, `select public.upload_settings() as s`))[0].s;
+
+  // Only admins flip it; staff can see it; others see nothing.
+  fails(await as(db, u.mod, `select public.admin_set_auto_approve(true)`), /Admins only/);
+  fails(await as(db, u.alice, `select public.admin_set_auto_approve(true)`), /Admins only/);
+  fails(await as(db, u.alice, `update public.site_settings set auto_approve_uploads = true`), /permission denied/, 'direct write');
+  assert.equal(await setting(u.alice), null, 'non-staff read the setting');
+  assert.equal((await setting(u.mod)).auto_approve, false);
+
+  ok(await as(db, chief, `select public.admin_set_auto_approve(true)`));
+  assert.equal((await setting(u.mod)).auto_approve, true);
+  assert.ok(ok(await as(db, chief, `select action from public.moderation_log where action = 'auto_approve_on'`)).length === 1, 'logged');
+
+  // A brand-new creator's clean upload goes live straight away.
+  const maker = await createUser(db, { email: 'auto-maker@test.dev' });
+  const clean = await build(maker, 'Auto Clean Kit', false);
+  assert.equal(ok(await publish(maker, clean.v))[0].s, 'published');
+
+  // A file that is still waiting for the scan blocks it, and so does a flagged one.
+  const risky = await build(maker, 'Auto Risky Kit', true);
+  fails(await publish(maker, risky.v), /malware scan/, 'unscanned file');
+  await sql(`update public.template_files set scan_status = 'scanning' where id = $1`, [risky.file]);
+  ok(await as(db, 'service', `select public.complete_scan($1, 'rejected', null, $2, null, '{}'::jsonb, 'Archive is corrupt')`, [risky.file, 'b'.repeat(64)]));
+  fails(await publish(maker, risky.v), /malware scan/, 'flagged file');
+  assert.equal((await sql(`select status from public.templates where id = $1`, [risky.t]))[0].status, 'draft');
+
+  // Staff hear about the flagged file; the uploader gets their own scan_failed note instead.
+  for (const staff of [chief, u.mod]) {
+    const n = ok(await as(db, staff, `select data from public.notifications where type = 'file_flagged' and template_id = $1`, [risky.t]));
+    assert.equal(n.length, 1, 'staff alerted');
+    assert.equal(n[0].data.reason, 'Archive is corrupt');
+  }
+  none(await as(db, maker, `select 1 from public.notifications where type = 'file_flagged'`), 'uploader gets no staff alert');
+  assert.equal(ok(await as(db, maker, `select count(*)::int as n from public.notifications where type = 'scan_failed' and template_id = $1`, [risky.t]))[0].n, 1);
+
+  // Switched off, new uploads wait for review again.
+  ok(await as(db, chief, `select public.admin_set_auto_approve(false)`));
+  const later = await build(maker, 'Auto Later Kit', false);
+  assert.equal(ok(await publish(maker, later.v))[0].s, 'pending_review');
+});
+
 test('reports are private to the reporter and moderators', async () => {
   ok(await as(db, u.bob, `insert into public.reports (target_type, target_id, reason) values ('template', $1, 'broken')`, [s.tpl]));
   none(await as(db, u.alice, `select id from public.reports`));
