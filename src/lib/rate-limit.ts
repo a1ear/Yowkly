@@ -18,6 +18,7 @@ export const LIMITS = {
   auth: { tokens: 10, window: '10 m' },
   presence: { tokens: 30, window: '10 m' },
   write: { tokens: 120, window: '10 m' },
+  search: { tokens: 90, window: '1 m' },
 } as const satisfies Record<string, { tokens: number; window: `${number} ${'s' | 'm' | 'h' | 'd'}` }>;
 export type LimitName = keyof typeof LIMITS;
 

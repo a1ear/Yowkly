@@ -124,8 +124,11 @@ class Mesh {
 
   private peer(id: string, session: string, offerer: boolean): Peer {
     let p = this.peers.get(id);
-    const stale = p && (p.session !== session || ['failed', 'closed'].includes(p.pc.connectionState)
-      || (p.pc.connectionState !== 'connected' && Date.now() - p.created > 15_000));
+    // A working connection is never replaced by a signal: signals are not authenticated per
+    // sender, so another member could otherwise knock someone out by claiming to be them.
+    const connected = p?.pc.connectionState === 'connected';
+    const stale = p && !connected && (p.session !== session || ['failed', 'closed'].includes(p.pc.connectionState)
+      || Date.now() - p.created > 15_000);
     if (p && stale) { this.drop(id); p = undefined; }
     if (p) return p;
     const pc = new RTCPeerConnection({ iceServers: this.ice });
@@ -162,11 +165,14 @@ class Mesh {
     if (!s || s.from === me || ('to' in s && s.to && s.to !== me)) return;
     try {
       if (s.type === 'bye') {
-        this.drop(s.from);
-        this.roster.delete(s.from);
+        // Anyone can send a 'bye' naming someone else, so a live connection is kept; a real
+        // leaver's connection drops by itself and the server roster removes them at the next check-in.
+        if (this.peers.get(s.from)?.pc.connectionState !== 'connected') this.drop(s.from);
         this.onChange();
       } else if (s.type === 'hello') {
-        this.roster.set(s.from, s.person);
+        // Only people the server says are in the call; names and photos come from the server
+        // roster, never from the message (which anyone in the call could fake).
+        if (!this.roster.has(s.from)) return;
         const offerer = me < s.from;
         const p = this.peer(s.from, s.session, offerer);
         if (offerer) {
@@ -180,7 +186,9 @@ class Mesh {
         }
         this.onChange();
       } else if (s.type === 'offer') {
+        if (!this.roster.has(s.from)) return;
         let p = this.peers.get(s.from);
+        if (p?.pc.connectionState === 'connected') return; // never renegotiate a working connection on request
         if (p?.pc.remoteDescription) { this.drop(s.from); p = undefined; }
         p = p ?? this.peer(s.from, s.session, false);
         await p.pc.setRemoteDescription(s.sdp);
@@ -202,8 +210,8 @@ class Mesh {
         else p.ice.push(s.candidate);
       }
     } catch {
-      // A broken handshake with one person: drop it; the next check-in says hello again.
-      this.drop(s.from);
+      // A broken handshake with one person: drop it (unless it's working); the next check-in says hello again.
+      if (this.peers.get(s.from)?.pc.connectionState !== 'connected') this.drop(s.from);
     }
   }
 

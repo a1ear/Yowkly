@@ -204,10 +204,10 @@ export async function getCreator(username: string) {
 }
 
 /** Creators whose username, name or skills match (search_creators escapes wildcards). */
-export async function searchCreators(q: string, limit = 8): Promise<Creator[]> {
+export async function searchCreators(q: string, limit = 8, revalidate = 60): Promise<Creator[]> {
   const term = q.trim();
   if (term.replace(/^@/, '').length < 2) return [];
-  const res = await publicClient(['creators']).rpc('search_creators', { p_q: term, p_limit: limit });
+  const res = await publicClient(['creators'], revalidate).rpc('search_creators', { p_q: term, p_limit: limit });
   return unwrap<Creator[]>(res, 'creators');
 }
 
@@ -218,11 +218,15 @@ export async function getCreatorTemplates(ownerId: string, limit = 24) {
 
 export type QuickTemplate = Pick<TemplateCard, 'id' | 'slug' | 'title' | 'tagline' | 'cover_path' | 'category_kind' | 'category_name' | 'owner_username'>;
 
-/** A handful of published templates for the search panel, matched like Explore (every word, part of a word). */
+/**
+ * A handful of published templates for the search panel, matched like Explore (every
+ * word, part of a word). Not cached: every keystroke is a new query, and caching them
+ * would only fill the data cache with throwaway entries.
+ */
 export async function quickSearchTemplates(q: string, limit = 5): Promise<QuickTemplate[]> {
   const words = searchWords(q);
   if (!words.length) return [];
-  let query = publicClient(['templates']).from('template_cards')
+  let query = publicClient(['templates'], 0).from('template_cards')
     .select('id, slug, title, tagline, cover_path, category_kind, category_name, owner_username')
     .eq('status', 'published');
   for (const w of words) {

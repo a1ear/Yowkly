@@ -101,8 +101,10 @@ export async function sendMagicLink(_: AuthState, form: FormData): Promise<AuthS
 export async function oauth(form: FormData) {
   const provider = z.enum(OAUTH_PROVIDERS).parse(form.get('provider'));
   const next = safeNext(form.get('next'));
-  // A page opened before the provider was switched off still has its button.
-  if (!(await enabledOAuthProviders()).includes(provider)) redirect(`/auth/sign-in?error=provider&next=${encodeURIComponent(next)}`);
+  // A page opened before the provider was switched off still has its button. Only refuse when
+  // Supabase says it's off; if the check itself failed, try anyway (Supabase rejects disabled ones).
+  const enabled = await enabledOAuthProviders();
+  if (enabled && !enabled.includes(provider)) redirect(`/auth/sign-in?error=provider&next=${encodeURIComponent(next)}`);
   const db = await userClient();
   const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: callback(next) } });
   if (error || !data.url) redirect(`/auth/sign-in?error=oauth&next=${encodeURIComponent(next)}`);

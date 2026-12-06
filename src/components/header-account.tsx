@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut as serverSignOut } from '@/app/actions/auth';
 import { MESSAGES_EVENT, YOWKBITS_EVENT } from '@/lib/events';
@@ -22,33 +22,56 @@ type Me = {
   unread_messages: number;
 };
 
+// One shared copy of the signed-in user for the whole page. Many parts of the page
+// call useMe(); they all read this store, and /api/me is fetched once per route
+// change rather than once per caller.
+let meValue: Me | null | undefined = undefined;
+let meFor: string | null = null;
+let meAbort: AbortController | null = null;
+const meListeners = new Set<() => void>();
+const emitMe = () => meListeners.forEach((l) => l());
+const setMeValue = (v: Me | null | undefined) => { meValue = v; emitMe(); };
+const subscribeMe = (l: () => void) => {
+  meListeners.add(l);
+  return () => { meListeners.delete(l); };
+};
+
+function loadMe(pathname: string, force = false) {
+  if (!force && meFor === pathname) return;
+  meFor = pathname;
+  meAbort?.abort();
+  const ctrl = new AbortController();
+  meAbort = ctrl;
+  fetch('/api/me', { signal: ctrl.signal, cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : { me: null }))
+    .then((d: { me: Me | null }) => setMeValue(d.me))
+    .catch(() => { if (!ctrl.signal.aborted) setMeValue(null); });
+}
+
+if (typeof window !== 'undefined') {
+  // A vote on a template page reports the new balance straight away.
+  window.addEventListener(YOWKBITS_EVENT, (e) => { if (meValue) setMeValue({ ...meValue, balance: Number((e as CustomEvent).detail) }); });
+  window.addEventListener(MESSAGES_EVENT, (e) => { if (meValue) setMeValue({ ...meValue, unread_messages: Number((e as CustomEvent).detail) }); });
+}
+
+/** Forget the signed-in user (sign-out) and load again on the next render. */
+export function resetMe() {
+  meAbort?.abort();
+  meFor = null;
+  setMeValue(null);
+}
+
 /**
- * Loads the signed-in user in the browser so every public page can stay cached.
- * Uses /api/me rather than the Supabase client, which keeps ~65 KB of
- * JavaScript off pages that don't otherwise need it.
+ * The signed-in user, loaded in the browser so every public page can stay cached.
+ * Uses /api/me rather than the Supabase client, which keeps ~65 KB of JavaScript
+ * off pages that don't otherwise need it. undefined while loading, null when signed out.
  */
 export function useMe() {
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
-  // Sign-in/out happen in server actions followed by a client navigation, so
-  // re-check on every route change.
+  const me = useSyncExternalStore(subscribeMe, () => meValue, () => undefined);
+  // Sign-in/out happen in server actions followed by a client navigation, so re-check
+  // on every route change (once, however many components ask).
   const pathname = usePathname();
-  useEffect(() => {
-    const ctrl = new AbortController();
-    fetch('/api/me', { signal: ctrl.signal, cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { me: null }))
-      .then((d: { me: Me | null }) => setMe(d.me))
-      .catch(() => { if (!ctrl.signal.aborted) setMe(null); });
-    // A vote on a template page reports the new balance straight away.
-    const onSpend = (e: Event) => setMe((m) => (m ? { ...m, balance: Number((e as CustomEvent).detail) } : m));
-    window.addEventListener(YOWKBITS_EVENT, onSpend);
-    const onMessages = (e: Event) => setMe((m) => (m ? { ...m, unread_messages: Number((e as CustomEvent).detail) } : m));
-    window.addEventListener(MESSAGES_EVENT, onMessages);
-    return () => {
-      ctrl.abort();
-      window.removeEventListener(YOWKBITS_EVENT, onSpend);
-      window.removeEventListener(MESSAGES_EVENT, onMessages);
-    };
-  }, [pathname]);
+  useEffect(() => { loadMe(pathname); }, [pathname]);
   return me;
 }
 
@@ -78,6 +101,7 @@ export function HeaderAccount() {
   async function signOut() {
     setOpen(false);
     clearCache(); // nothing personal stays in memory for the next person on this device
+    resetMe();
     await serverSignOut(); // clears the session cookie and redirects home
     router.refresh();
   }

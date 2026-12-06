@@ -998,6 +998,17 @@ test('group chats: friends only, admins manage, members only, notices, unread', 
   assert.ok(notices.some((n) => n.endsWith('named the group "Night crew"')) && notices.some((n) => n.endsWith(' left the group')), notices.join(' | '));
 });
 
+test('group chats: people who blocked each other cannot be put in the same group', async () => {
+  const [hub, ann, bea, cid] = await Promise.all(['hub', 'ann', 'bea', 'cid'].map((n) => createUser(db, { email: `gblock-${n}@test.dev` })));
+  const befriend = async (a, b) => { ok(await as(db, a, `insert into public.follows (followee_id) values ($1)`, [b])); ok(await as(db, b, `insert into public.follows (followee_id) values ($1)`, [a])); };
+  for (const f of [ann, bea, cid]) await befriend(hub, f);
+  ok(await as(db, ann, `select public.set_block($1, true)`, [bea]));
+  const create = (members) => as(db, hub, `select public.create_group('Mixed', $1::uuid[]) as id`, [members]);
+  fails(await create([ann, bea]), /blocked each other/, 'creating a group with both');
+  const [{ id: g }] = ok(await create([ann, cid]));
+  fails(await as(db, hub, `select public.add_group_members($1, $2::uuid[])`, [g, [bea]]), /blocked each other/, 'adding the blocked person later');
+});
+
 test('group calls: members only, ring, join up to 6, leave ends it, summaries land in the chat', async () => {
   const people = await Promise.all([...Array(8)].map((_, i) => createUser(db, { email: `gcall-${i}@test.dev` })));
   const [lead, ...rest] = people;

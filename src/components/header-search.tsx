@@ -31,9 +31,11 @@ export function HeaderSearch() {
   const [active, setActive] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const seq = useRef(0);
 
-  const close = () => { setOpen(false); setActive(-1); };
+  // Closing puts keyboard focus back on the search button, where it came from.
+  const close = () => { setOpen(false); setActive(-1); requestAnimationFrame(() => triggerRef.current?.focus()); };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -75,6 +77,14 @@ export function HeaderSearch() {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab') {
+      // Keep Tab inside the panel while it's open (it's a modal dialog).
+      const f = [...(panelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input') ?? [])];
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(items.length - 1, i + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(-1, i - 1)); }
     else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); go(items[active].href); }
@@ -86,6 +96,7 @@ export function HeaderSearch() {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-expanded={open}

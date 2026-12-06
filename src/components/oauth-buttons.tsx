@@ -12,7 +12,8 @@ const LABEL: Record<OAuthProvider, { name: string; mark: React.ReactNode }> = {
 
 /** Social sign-in buttons, only for the providers switched on in Supabase. */
 export async function OAuthButtons({ next }: { next: string }) {
-  const providers = await enabledOAuthProviders();
+  // Unknown (Supabase unreachable) or none switched on: no buttons; email sign-in still works.
+  const providers = (await enabledOAuthProviders()) ?? [];
   if (!providers.length) return null;
   return (
     <div className={`grid gap-2.5 ${providers.length > 1 ? 'sm:grid-cols-2' : ''}`}>

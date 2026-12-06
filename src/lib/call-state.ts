@@ -27,25 +27,49 @@ export async function pickScreen(): Promise<MediaStreamTrack> {
   return track;
 }
 
-/** A soft two-tone ring made with Web Audio (no sound files to download). Returns a stop function. */
+// One shared AudioContext. Browsers only let a page play sound after someone has
+// clicked or pressed a key there, so the context is created (or resumed) on the
+// first such gesture; an incoming call later can then ring even in an idle tab.
+let audio: AudioContext | null = null;
+function audioContext() {
+  try { audio ??= new AudioContext(); } catch { audio = null; }
+  return audio;
+}
+if (typeof window !== 'undefined') {
+  const unlock = () => { audioContext()?.resume().catch(() => {}); };
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true });
+}
+
+/**
+ * A soft two-tone ring made with Web Audio (no sound files to download). Returns a
+ * stop function. If the browser still blocks sound (nobody has touched the tab yet),
+ * the tab title flashes instead so the call isn't missed.
+ */
 export function startRinging(outgoing: boolean) {
-  try {
-    const ctx = new AudioContext();
-    const beep = () => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = outgoing ? 440 : 660;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
-      o.connect(g).connect(ctx.destination);
-      o.start();
-      o.stop(ctx.currentTime + 1);
-    };
-    beep();
-    const id = setInterval(beep, outgoing ? 3000 : 2000);
-    return () => { clearInterval(id); ctx.close().catch(() => {}); };
-  } catch {
-    return () => {};
+  const ctx = audioContext();
+  const title = document.title;
+  let flash: ReturnType<typeof setInterval> | undefined;
+  const beep = () => {
+    if (!ctx || ctx.state !== 'running') return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = outgoing ? 440 : 660;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 1);
+  };
+  ctx?.resume().then(beep).catch(() => {});
+  const id = setInterval(beep, outgoing ? 3000 : 2000);
+  if (!outgoing && (!ctx || ctx.state !== 'running')) {
+    let on = false;
+    flash = setInterval(() => { on = !on; document.title = on ? 'Incoming call · Yowkly' : title; }, 1000);
   }
+  return () => {
+    clearInterval(id);
+    if (flash) { clearInterval(flash); document.title = title; }
+  };
 }

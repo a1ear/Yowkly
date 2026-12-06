@@ -75,7 +75,7 @@
 }
 
 @layer base {
-  html { background: var(--canvas); }
+  html { background: var(--canvas); scrollbar-gutter: stable; }
   body {
     background: var(--canvas);
     color: var(--ink);

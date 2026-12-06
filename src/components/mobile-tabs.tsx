@@ -16,8 +16,9 @@ const TABS: [string, string, IconName][] = [
 export function MobileTabs() {
   const path = usePathname();
   // Upload is for signed-in people only; signed out, the bar shows the other four tabs.
+  // While loading (undefined) keep all five, so signed-in people don't see the bar jump.
   const me = useMe();
-  const tabs = me ? TABS : TABS.filter(([href]) => href !== '/upload');
+  const tabs = me === null ? TABS.filter(([href]) => href !== '/upload') : TABS;
   return (
     <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className={`m-0 grid list-none p-0 ${tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
