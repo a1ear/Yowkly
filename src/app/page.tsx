@@ -5,6 +5,7 @@ import { Avatar, AwardRibbon, SectionHeader, Stats } from '@/components/bits';
 import { TemplateCard, TemplateRow } from '@/components/template-card';
 import { Countdown } from '@/components/countdown';
 import { SignupBand } from '@/components/signup-band';
+import { ProTeaser } from '@/components/pro-teaser';
 import { Icon } from '@/components/icons';
 import { displayTools } from '@/lib/labels';
 import { formatCompact } from '@/lib/format';
@@ -27,6 +28,7 @@ export default async function HomePage() {
     <>
       <Landing />
       {home.templateOfTheDay && <Showcase home={home} tod={home.templateOfTheDay} />}
+      <ProTeaser />
       <SignupBand />
     </>
   );
@@ -206,3 +208,4 @@ function Landing() {
     </>
   );
 }
+
